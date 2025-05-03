@@ -1,0 +1,37 @@
+package main
+
+import (
+	"log"
+	"os"
+
+	"github.com/hibiken/asynq"
+)
+
+func main() {
+
+	// Connect to Redis
+	r := asynq.RedisClientOpt{
+		Addr:     os.Getenv("REDIS_ADDR"),
+		Username: "default",
+		Password: os.Getenv("REDIS_PASSWORD"),
+	}
+
+	// Create a new server
+	srv := asynq.NewServer(r, asynq.Config{
+		Concurrency: 10, // Number of workers
+		Queues: map[string]int{
+			"default":  6,
+			"critical": 3,
+			"low":      1,
+		},
+	})
+
+	// Set up a mux to handle different task types
+	mux := asynq.NewServeMux()
+	// mux.HandleFunc(TypeEmailDelivery, handleEmailDeliveryTask)
+
+	// Run the server
+	if err := srv.Run(mux); err != nil {
+		log.Fatalf("Could not run server: %v", err)
+	}
+}

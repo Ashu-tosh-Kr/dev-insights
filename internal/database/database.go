@@ -2,14 +2,13 @@ package database
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"os"
+	"sync"
 	"time"
 
-	_ "github.com/joho/godotenv/autoload"
-	"go.mongodb.org/mongo-driver/mongo"
-	"go.mongodb.org/mongo-driver/mongo/options"
+	"cloud.google.com/go/firestore"
+	"google.golang.org/api/option"
 )
 
 type Service interface {
@@ -17,22 +16,25 @@ type Service interface {
 }
 
 type service struct {
-	db *mongo.Client
+	db *firestore.Client
 }
 
 var (
-	host = os.Getenv("BLUEPRINT_DB_HOST")
-	port = os.Getenv("BLUEPRINT_DB_PORT")
-	//database = os.Getenv("BLUEPRINT_DB_DATABASE")
+	client     *firestore.Client
+	clientOnce sync.Once
 )
 
 func New() Service {
-	client, err := mongo.Connect(context.Background(), options.Client().ApplyURI(fmt.Sprintf("mongodb://%s:%s", host, port)))
+	clientOnce.Do(func() {
+		sa := option.WithCredentialsFile(os.Getenv("FIREBASE_SERIVCE_KEY_PATH"))
 
-	if err != nil {
-		log.Fatal(err)
+		var err error
+		client, err = firestore.NewClient(context.Background(), "dev-insights-776d4", sa)
+		if err != nil {
+			log.Fatal(err)
 
-	}
+		}
+	})
 	return &service{
 		db: client,
 	}
@@ -42,7 +44,7 @@ func (s *service) Health() map[string]string {
 	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
 	defer cancel()
 
-	err := s.db.Ping(ctx, nil)
+	_, err := s.db.Collection("health-check").Doc("ping").Get(ctx)
 	if err != nil {
 		log.Fatalf("db down: %v", err)
 	}
