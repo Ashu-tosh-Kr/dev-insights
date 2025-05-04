@@ -19,10 +19,10 @@ func RespondWithJson(w http.ResponseWriter, code int, payload interface{}) {
 
 func RespondWithError(w http.ResponseWriter, code int, err string) {
 	RespondWithJson(w, code, struct {
-		success bool
-		message string
+		Success bool   `json:"success"`
+		Message string `json:"message"`
 	}{
-		success: false,
-		message: err,
+		Success: false,
+		Message: err,
 	})
 }
