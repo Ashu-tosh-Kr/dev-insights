@@ -1,4 +1,4 @@
-package controllers
+package handlers
 
 import (
 	"context"
@@ -14,12 +14,12 @@ type User struct {
 	Password string `json:"password" firestore:"password"`
 }
 
-func (s *Controller) GetUserHandler(w http.ResponseWriter, r *http.Request) {
+func (s *BaseHandler) GetUserHandler(w http.ResponseWriter, r *http.Request) {
 	// Handler logic to get user
 
 }
 
-func (s *Controller) CreateUserHandler(w http.ResponseWriter, r *http.Request) {
+func (s *BaseHandler) CreateUserHandler(w http.ResponseWriter, r *http.Request) {
 
 	var user User
 	if err := json.NewDecoder(r.Body).Decode(&user); err != nil {

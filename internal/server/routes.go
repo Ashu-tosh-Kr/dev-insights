@@ -1,8 +1,7 @@
 package server
 
 import (
-	"dev-insights/internal/server/controllers"
-	"dev-insights/internal/server/routes"
+	"dev-insights/internal/server/handlers"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -29,11 +28,15 @@ func (s *Server) RegisterRoutes() http.Handler {
 
 func (s *Server) apiRoutes() http.Handler {
 	r := chi.NewRouter()
-	controller := controllers.NewController(s.db)
+	baseHandler := handlers.NewBaseHandler(s.db)
 
-	r.Get("/health", controller.HealthHandler)
-	r.Get("/websocket", controller.WebsocketHandler)
-	r.Mount("/users", routes.UserRoutes(s.db))
+	r.Get("/health", baseHandler.HealthHandler)
+	r.Get("/websocket", baseHandler.WebsocketHandler)
+	r.Mount("/users", func() http.Handler {
+		r := chi.NewRouter()
+		r.Post("/", baseHandler.CreateUserHandler)
+		return r
+	}())
 
 	return r
 }

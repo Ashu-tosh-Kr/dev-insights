@@ -1,4 +1,4 @@
-package controllers
+package handlers
 
 import (
 	"fmt"
@@ -9,7 +9,7 @@ import (
 	"github.com/coder/websocket"
 )
 
-func (s *Controller) WebsocketHandler(w http.ResponseWriter, r *http.Request) {
+func (s *BaseHandler) WebsocketHandler(w http.ResponseWriter, r *http.Request) {
 	socket, err := websocket.Accept(w, r, nil)
 
 	if err != nil {
