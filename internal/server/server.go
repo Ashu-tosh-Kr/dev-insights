@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"cloud.google.com/go/firestore"
 	_ "github.com/joho/godotenv/autoload"
 
 	"dev-insights/internal/database"
@@ -15,7 +16,7 @@ import (
 type Server struct {
 	port int
 
-	db database.Service
+	db *firestore.Client
 }
 
 func NewServer() *http.Server {

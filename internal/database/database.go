@@ -5,26 +5,17 @@ import (
 	"log"
 	"os"
 	"sync"
-	"time"
 
 	"cloud.google.com/go/firestore"
 	"google.golang.org/api/option"
 )
-
-type Service interface {
-	Health() map[string]string
-}
-
-type service struct {
-	db *firestore.Client
-}
 
 var (
 	client     *firestore.Client
 	clientOnce sync.Once
 )
 
-func New() Service {
+func New() *firestore.Client {
 	clientOnce.Do(func() {
 		sa := option.WithCredentialsFile(os.Getenv("FIREBASE_SERIVCE_KEY_PATH"))
 
@@ -35,21 +26,5 @@ func New() Service {
 
 		}
 	})
-	return &service{
-		db: client,
-	}
-}
-
-func (s *service) Health() map[string]string {
-	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Second)
-	defer cancel()
-
-	_, err := s.db.Collection("health-check").Doc("ping").Get(ctx)
-	if err != nil {
-		log.Fatalf("db down: %v", err)
-	}
-
-	return map[string]string{
-		"message": "It's healthy",
-	}
+	return client
 }

@@ -1,12 +1,14 @@
 package controllers
 
-import "dev-insights/internal/database"
+import (
+	"cloud.google.com/go/firestore"
+)
 
 type Controller struct {
-	db database.Service
+	db *firestore.Client
 }
 
-func NewController(db database.Service) *Controller {
+func NewController(db *firestore.Client) *Controller {
 	return &Controller{
 		db: db,
 	}
