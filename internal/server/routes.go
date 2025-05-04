@@ -32,9 +32,9 @@ func (s *Server) apiRoutes() http.Handler {
 
 	r.Get("/health", baseHandler.HealthHandler)
 	r.Get("/websocket", baseHandler.WebsocketHandler)
-	r.Mount("/users", func() http.Handler {
+	r.Mount("/auth", func() http.Handler {
 		r := chi.NewRouter()
-		r.Post("/", baseHandler.CreateUserHandler)
+		r.Post("/signup", baseHandler.Signup)
 		return r
 	}())
 
