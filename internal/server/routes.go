@@ -35,6 +35,7 @@ func (s *Server) apiRoutes() http.Handler {
 	r.Mount("/auth", func() http.Handler {
 		r := chi.NewRouter()
 		r.Post("/signup", baseHandler.Signup)
+		r.Post("/signin", baseHandler.Signin)
 		return r
 	}())
 
