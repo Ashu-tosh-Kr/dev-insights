@@ -1,14 +1,14 @@
 package handlers
 
 import (
-	"cloud.google.com/go/firestore"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type BaseHandler struct {
-	db *firestore.Client
+	db *pgxpool.Pool
 }
 
-func NewBaseHandler(db *firestore.Client) *BaseHandler {
+func NewBaseHandler(db *pgxpool.Pool) *BaseHandler {
 	return &BaseHandler{
 		db: db,
 	}

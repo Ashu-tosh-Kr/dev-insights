@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"dev-insights/internal/database"
 	"dev-insights/internal/server"
 )
 
@@ -22,6 +23,9 @@ func gracefulShutdown(apiServer *http.Server, done chan bool) {
 
 	log.Println("shutting down gracefully, press Ctrl+C again to force")
 	stop() // Allow Ctrl+C to force shutdown
+
+	// Close database connections
+	database.Close()
 
 	// The context is used to inform the server it has 5 seconds to finish
 	// the request it is currently handling

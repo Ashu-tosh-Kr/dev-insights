@@ -6,25 +6,41 @@ import (
 	"os"
 	"sync"
 
-	"cloud.google.com/go/firestore"
-	"google.golang.org/api/option"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 var (
-	client     *firestore.Client
-	clientOnce sync.Once
+	pool     *pgxpool.Pool
+	poolOnce sync.Once
 )
 
-func New() *firestore.Client {
-	clientOnce.Do(func() {
-		sa := option.WithCredentialsFile(os.Getenv("FIREBASE_SERIVCE_KEY_PATH"))
+// New returns a PostgreSQL connection pool
+func New() *pgxpool.Pool {
+	poolOnce.Do(func() {
+		dbURL := os.Getenv("DATABASE_URL")
+		if dbURL == "" {
+			log.Fatal("DATABASE_URL environment variable is required")
+		}
 
 		var err error
-		client, err = firestore.NewClient(context.Background(), "dev-insights-776d4", sa)
+		pool, err = pgxpool.New(context.Background(), dbURL)
 		if err != nil {
-			log.Fatal(err)
-
+			log.Fatalf("Failed to create connection pool: %v", err)
 		}
+
+		// Test the connection
+		if err := pool.Ping(context.Background()); err != nil {
+			log.Fatalf("Failed to ping database: %v", err)
+		}
+
+		log.Println("Successfully connected to PostgreSQL database")
 	})
-	return client
+	return pool
+}
+
+// Close closes the database connection pool
+func Close() {
+	if pool != nil {
+		pool.Close()
+	}
 }

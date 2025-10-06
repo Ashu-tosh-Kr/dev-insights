@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"time"
 
-	"cloud.google.com/go/firestore"
+	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/joho/godotenv/autoload"
 
 	"dev-insights/internal/database"
@@ -16,7 +16,7 @@ import (
 type Server struct {
 	port int
 
-	db *firestore.Client
+	db *pgxpool.Pool
 }
 
 func NewServer() *http.Server {
