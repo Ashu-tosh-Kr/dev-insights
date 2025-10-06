@@ -2,16 +2,17 @@ package server
 
 import (
 	"dev-insights/internal/server/handlers"
+	"dev-insights/internal/server/middleware"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
+	chimiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 )
 
 func (s *Server) RegisterRoutes() http.Handler {
 	r := chi.NewRouter()
-	r.Use(middleware.Logger)
+	r.Use(chimiddleware.Logger)
 
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{"https://*", "http://*"},
@@ -38,6 +39,14 @@ func (s *Server) apiRoutes() http.Handler {
 		r.Post("/signin", baseHandler.Signin)
 		return r
 	}())
+
+	// Protected group routes - require JWT authentication
+	r.Route("/groups", func(r chi.Router) {
+		r.Use(middleware.JWTAuth)                        // Apply JWT middleware to all group routes
+		r.Post("/", baseHandler.CreateGroup)             // POST /api/groups
+		r.Get("/", baseHandler.ListGroups)               // GET /api/groups
+		r.Post("/{groupID}/join", baseHandler.JoinGroup) // POST /api/groups/{groupID}/join
+	})
 
 	return r
 }
