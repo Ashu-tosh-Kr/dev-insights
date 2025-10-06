@@ -5,40 +5,73 @@ import (
 	util "dev-insights/internal/server/utils"
 	"net/http"
 	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// JWTAuth middleware validates JWT tokens
-func JWTAuth(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Get token from Authorization header
-		authHeader := r.Header.Get("Authorization")
-		if authHeader == "" {
-			util.RespondWithError(w, 401, "Authorization header required")
-			return
-		}
+// Using raw string keys for simplicity per project preference.
 
-		// Check if token starts with "Bearer "
-		tokenParts := strings.Split(authHeader, " ")
-		if len(tokenParts) != 2 || tokenParts[0] != "Bearer" {
-			util.RespondWithError(w, 401, "Invalid authorization header format")
-			return
-		}
+// JWTAuth returns middleware that validates JWT tokens and enriches context with user & group info.
+func JWTAuth(db *pgxpool.Pool) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// Get token from Authorization header
+			authHeader := r.Header.Get("Authorization")
+			if authHeader == "" {
+				util.RespondWithError(w, 401, "Authorization header required")
+				return
+			}
 
-		tokenString := tokenParts[1]
+			// Check if token starts with "Bearer "
+			tokenParts := strings.Split(authHeader, " ")
+			if len(tokenParts) != 2 || tokenParts[0] != "Bearer" {
+				util.RespondWithError(w, 401, "Invalid authorization header format")
+				return
+			}
 
-		// Validate token
-		claims, err := util.ValidateJWT(tokenString)
-		if err != nil {
-			util.RespondWithError(w, 401, "Invalid or expired token")
-			return
-		}
+			tokenString := tokenParts[1]
 
-		// Add user info to request context
-		ctx := context.WithValue(r.Context(), "user_id", claims.UserID)
-		ctx = context.WithValue(ctx, "user_email", claims.Email)
-		ctx = context.WithValue(ctx, "user_name", claims.Name)
+			// Validate token
+			claims, err := util.ValidateJWT(tokenString)
+			if err != nil {
+				util.RespondWithError(w, 401, "Invalid or expired token")
+				return
+			}
 
-		// Call next handler with updated context
-		next.ServeHTTP(w, r.WithContext(ctx))
-	})
+			// Fetch full user fields (single query) and store individually
+			var name, email string
+			var groupID *string
+			var createdAt, updatedAt *time.Time
+			userRowFound := false
+			if db != nil {
+				if err := db.QueryRow(r.Context(), "SELECT name, email, group_id, created_at, updated_at FROM users WHERE id = $1", claims.UserID).
+					Scan(&name, &email, &groupID, &createdAt, &updatedAt); err == nil {
+					userRowFound = true
+				}
+			}
+
+			// If user row not found in DB, reject (token might be stale) – ensures downstream can rely on presence
+			if !userRowFound {
+				util.RespondWithError(w, 401, "User not found")
+				return
+			}
+
+			// Require group membership for all protected routes (adjust if some routes should allow no-group users)
+			if groupID == nil || *groupID == "" {
+				util.RespondWithError(w, 400, "User must belong to a group")
+				return
+			}
+
+			// Build context (no fallbacks now that row is enforced)
+			ctx := context.WithValue(r.Context(), "user_id", claims.UserID)
+			ctx = context.WithValue(ctx, "user_email", email)
+			ctx = context.WithValue(ctx, "user_name", name)
+			ctx = context.WithValue(ctx, "group_id", *groupID)
+			ctx = context.WithValue(ctx, "user_created_at", createdAt.Format(time.RFC3339))
+			ctx = context.WithValue(ctx, "user_updated_at", updatedAt.Format(time.RFC3339))
+
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
 }
