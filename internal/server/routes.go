@@ -42,7 +42,7 @@ func (s *Server) apiRoutes() http.Handler {
 
 	// Protected group routes - require JWT authentication
 	r.Route("/groups", func(r chi.Router) {
-		r.Use(middleware.JWTAuth)
+		r.Use(middleware.JWTAuth(s.db))
 		r.Post("/", baseHandler.CreateGroup)             // POST /api/groups
 		r.Get("/", baseHandler.ListGroups)               // GET /api/groups
 		r.Post("/{groupID}/join", baseHandler.JoinGroup) // POST /api/groups/{groupID}/join
@@ -50,8 +50,14 @@ func (s *Server) apiRoutes() http.Handler {
 
 	// Data sources routes - require JWT authentication
 	r.Route("/data-sources", func(r chi.Router) {
-		r.Use(middleware.JWTAuth)
+		r.Use(middleware.JWTAuth(s.db))
 		r.Get("/", baseHandler.GetDataSources) // GET /api/data-sources?category=SCM
+	})
+
+	// Tool connections routes - only POST (create); listing handled via /data-sources enrichment
+	r.Route("/connections", func(r chi.Router) {
+		r.Use(middleware.JWTAuth(s.db))
+		r.Post("/", baseHandler.ConnectTool) // POST /api/connections
 	})
 
 	return r
