@@ -7,24 +7,27 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/joho/godotenv/autoload"
 
 	"dev-insights/internal/database"
+	"dev-insights/internal/queue.go"
 )
 
 type Server struct {
-	port int
-
-	db *pgxpool.Pool
+	port  int
+	queue *asynq.Client
+	db    *pgxpool.Pool
 }
 
 func NewServer() *http.Server {
 	port, _ := strconv.Atoi(os.Getenv("PORT"))
+	queue := queue.NewQueue()
 	NewServer := &Server{
-		port: port,
-
-		db: database.New(),
+		port:  port,
+		queue: queue,
+		db:    database.New(),
 	}
 
 	// Declare Server config

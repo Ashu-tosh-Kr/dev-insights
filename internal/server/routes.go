@@ -60,7 +60,7 @@ func (s *Server) apiRoutes() http.Handler {
 		r.Post("/", baseHandler.ConnectTool) // POST /api/connections
 	})
 
-	importHandler := handlers.NewImportsHandler(s.db)
+	importHandler := handlers.NewImportsHandler(s.db, s.queue)
 	r.Route("/imports", func(r chi.Router) {
 		r.Use(middleware.JWTAuth(s.db))
 		r.Get("/orgs", importHandler.GetOrgs)

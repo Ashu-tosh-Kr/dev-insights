@@ -9,16 +9,18 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type ImportHandler struct {
 	db            *pgxpool.Pool
+	queue         *asynq.Client
 	ImportService *imports.ImportService
 }
 
-func NewImportsHandler(db *pgxpool.Pool) *ImportHandler {
-	return &ImportHandler{db: db, ImportService: imports.NewImportService(db)}
+func NewImportsHandler(db *pgxpool.Pool, queue *asynq.Client) *ImportHandler {
+	return &ImportHandler{db: db, ImportService: imports.NewImportService(db), queue: queue}
 }
 
 func (s *ImportHandler) GetOrgs(w http.ResponseWriter, r *http.Request) {
