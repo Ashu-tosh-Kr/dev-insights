@@ -64,6 +64,7 @@ func (s *Server) apiRoutes() http.Handler {
 	r.Route("/imports", func(r chi.Router) {
 		r.Use(middleware.JWTAuth(s.db))
 		r.Get("/orgs", importHandler.GetOrgs)
+		r.Get("/projects", importHandler.GetProjects)
 	})
 
 	return r

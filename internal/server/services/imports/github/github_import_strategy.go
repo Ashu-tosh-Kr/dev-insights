@@ -3,9 +3,12 @@ package github
 import (
 	"context"
 	util "dev-insights/internal/server/utils"
+	"dev-insights/internal/shared/constants"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -17,7 +20,7 @@ func NewGithubImportStrategy() *GithubImportStrategy {
 }
 
 func (s *GithubImportStrategy) GetOrgs(ctx context.Context, cfg map[string]interface{}) ([]map[string]interface{}, error) {
-	base_url := "https://api.github.com/organizations"
+	base_url := fmt.Sprintf("%s/organizations", constants.GITHUB_BASE_URL)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base_url, nil)
 	if err != nil {
 		return nil, err
@@ -36,4 +39,57 @@ func (s *GithubImportStrategy) GetOrgs(ctx context.Context, cfg map[string]inter
 		return orgs, nil
 	}
 	return nil, err
+}
+
+func (s *GithubImportStrategy) getProjectsForOrg(ctx context.Context, cfg map[string]any, orgId string) ([]map[string]any, error) {
+	url := fmt.Sprintf("%s/users/%s/repos", constants.GITHUB_BASE_URL, orgId)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Add("Authorization", fmt.Sprintf("Bearer %s", cfg["token"]))
+	client := http.Client{Timeout: 5 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, util.Error400{Message: err.Error()}
+	}
+	defer resp.Body.Close()
+
+	var projects []map[string]any
+	json.NewDecoder(resp.Body).Decode(&projects)
+	return projects, nil
+}
+
+func (s *GithubImportStrategy) GetProjects(ctx context.Context, cfg map[string]any, orgIds []string) ([]map[string]any, error) {
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	responses := make(map[string]any)
+	apiErrors := make(map[string]any)
+	for _, orgId := range orgIds {
+		wg.Add(1)
+		go func(orgId string) {
+			defer wg.Done()
+			projects, err := s.getProjectsForOrg(ctx, cfg, orgId)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				apiErrors[orgId] = err
+			} else {
+				responses[orgId] = projects
+			}
+
+		}(orgId)
+	}
+	wg.Wait()
+
+	projects := make([]map[string]any, 0)
+	for _, values := range responses {
+		values, ok := values.([]map[string]any)
+		if !ok {
+			return nil, errors.New("unexpected response from the github api")
+		}
+		projects = append(projects, values...)
+	}
+	return projects, nil
+
 }

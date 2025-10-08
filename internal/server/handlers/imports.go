@@ -6,6 +6,7 @@ import (
 	"dev-insights/internal/server/services/imports"
 	util "dev-insights/internal/server/utils"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -30,5 +31,27 @@ func (s *ImportHandler) GetOrgs(w http.ResponseWriter, r *http.Request) {
 		util.RespondWithError(w, err)
 		return
 	}
-	util.RespondWithJson(w, 200, orgs)
+	response := make(map[string]any)
+	response["success"] = true
+	response["message"] = "Orgs fetched successfully"
+	response["data"] = orgs
+	util.RespondWithJson(w, 200, response)
+}
+
+func (s *ImportHandler) GetProjects(w http.ResponseWriter, r *http.Request) {
+	groupId := r.Context().Value(middleware.GroupId).(string)
+	toolId := r.URL.Query().Get("tool_id")
+	orgIds := strings.Split(r.URL.Query().Get("org_ids"), ",")
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+	defer cancel()
+	projects, err := s.ImportService.GetProjects(ctx, groupId, toolId, orgIds)
+	if err != nil {
+		util.RespondWithError(w, err)
+		return
+	}
+	response := make(map[string]any)
+	response["message"] = "Projects fetched successfully"
+	response["success"] = true
+	response["data"] = projects
+	util.RespondWithJson(w, 200, response)
 }
