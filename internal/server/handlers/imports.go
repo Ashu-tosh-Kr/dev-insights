@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"dev-insights/internal/server/middleware"
 	"dev-insights/internal/server/services/imports"
 	util "dev-insights/internal/server/utils"
 	"net/http"
@@ -20,7 +21,7 @@ func NewImportsHandler(db *pgxpool.Pool) *ImportHandler {
 }
 
 func (s *ImportHandler) GetOrgs(w http.ResponseWriter, r *http.Request) {
-	groupId, _ := r.Context().Value("group_id").(string)
+	groupId, _ := r.Context().Value(middleware.GroupId).(string)
 	toolId := r.URL.Query().Get("tool_id")
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()

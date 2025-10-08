@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"dev-insights/internal/server/middleware"
 	util "dev-insights/internal/server/utils"
 	"encoding/json"
 	"net/http"
@@ -30,7 +31,7 @@ func (s *BaseHandler) ConnectTool(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Middleware guarantees these values exist
-	groupID, _ := r.Context().Value("group_id").(string)
+	groupID, _ := r.Context().Value(middleware.GroupId).(string)
 
 	// Use shared service
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)

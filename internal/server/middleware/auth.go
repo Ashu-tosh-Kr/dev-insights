@@ -10,7 +10,16 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Using raw string keys for simplicity per project preference.
+type ctxKeys string
+
+var (
+	UserId        = ctxKeys("user_id")
+	GroupId       = ctxKeys("group_id")
+	UserEmail     = ctxKeys("user_email")
+	UserName      = ctxKeys("user_name")
+	UserCreatedAt = ctxKeys("user_created_at")
+	UserUpdatedAt = ctxKeys("user_updated_at")
+)
 
 // JWTAuth returns middleware that validates JWT tokens and enriches context with user & group info.
 func JWTAuth(db *pgxpool.Pool) func(http.Handler) http.Handler {
@@ -64,12 +73,12 @@ func JWTAuth(db *pgxpool.Pool) func(http.Handler) http.Handler {
 			}
 
 			// Build context (no fallbacks now that row is enforced)
-			ctx := context.WithValue(r.Context(), "user_id", claims.UserID)
-			ctx = context.WithValue(ctx, "user_email", email)
-			ctx = context.WithValue(ctx, "user_name", name)
-			ctx = context.WithValue(ctx, "group_id", *groupID)
-			ctx = context.WithValue(ctx, "user_created_at", createdAt.Format(time.RFC3339))
-			ctx = context.WithValue(ctx, "user_updated_at", updatedAt.Format(time.RFC3339))
+			ctx := context.WithValue(r.Context(), UserId, claims.UserID)
+			ctx = context.WithValue(ctx, UserEmail, email)
+			ctx = context.WithValue(ctx, UserName, name)
+			ctx = context.WithValue(ctx, GroupId, *groupID)
+			ctx = context.WithValue(ctx, UserCreatedAt, createdAt.Format(time.RFC3339))
+			ctx = context.WithValue(ctx, UserUpdatedAt, updatedAt.Format(time.RFC3339))
 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})

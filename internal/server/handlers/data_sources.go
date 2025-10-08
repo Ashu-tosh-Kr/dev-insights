@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"dev-insights/internal/server/middleware"
 	util "dev-insights/internal/server/utils"
 	"dev-insights/internal/shared/datasources"
 	"encoding/json"
@@ -13,7 +14,7 @@ func (s *BaseHandler) GetDataSources(w http.ResponseWriter, r *http.Request) {
 	category := r.URL.Query().Get("category")
 
 	// Auth context
-	groupID, _ := r.Context().Value("group_id").(string)
+	groupID, _ := r.Context().Value(middleware.GroupId).(string)
 
 	// Fetch data sources catalogue
 	var catalogue []datasources.DataSource

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"dev-insights/internal/server/middleware"
 	util "dev-insights/internal/server/utils"
 	"encoding/json"
 	"log"
@@ -29,7 +30,7 @@ func (s *BaseHandler) CreateGroup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get user ID from context (set by JWT middleware)
-	userID, ok := r.Context().Value("user_id").(string)
+	userID, ok := r.Context().Value(middleware.UserId).(string)
 	if !ok {
 		util.RespondWithError(w, 401, "User not authenticated")
 		return
@@ -102,7 +103,7 @@ func (s *BaseHandler) JoinGroup(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get user ID from context (set by JWT middleware)
-	userID, ok := r.Context().Value("user_id").(string)
+	userID, ok := r.Context().Value(middleware.UserId).(string)
 	if !ok {
 		util.RespondWithError(w, 401, "User not authenticated")
 		return
