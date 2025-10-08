@@ -9,7 +9,7 @@ func (s *ImportService) GetOrgs(ctx context.Context, tool_id string, group_id st
 
 	strategy, err := s.ImportFactory.GetStrategy(tool_id)
 	if err != nil {
-		return nil, util.Error400{Message: "Tool not supported"}
+		return nil, err
 	}
 	var cfg map[string]any
 	if err := s.db.QueryRow(ctx, "SELECT config FROM tool_connections where group_id=$1 and tool_id=$2", group_id, tool_id).Scan(&cfg); err != nil {
