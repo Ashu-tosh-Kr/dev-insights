@@ -18,7 +18,7 @@ func (s *BaseHandler) Signin(w http.ResponseWriter, r *http.Request) {
 	}
 	var body Body
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		util.RespondWithError(w, 400, "Malformed body")
+		util.RespondWithStatusAndError(w, 400, "Malformed body")
 		return
 	}
 
@@ -34,23 +34,23 @@ func (s *BaseHandler) Signin(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			util.RespondWithError(w, 401, "User not found")
+			util.RespondWithStatusAndError(w, 401, "User not found")
 		} else {
-			util.RespondWithError(w, 500, "Error fetching user data")
+			util.RespondWithStatusAndError(w, 500, "Error fetching user data")
 		}
 		return
 	}
 
 	// Compare the provided password with the stored hash
 	if err := bcrypt.CompareHashAndPassword([]byte(storedPassword), []byte(body.Password)); err != nil {
-		util.RespondWithError(w, 401, "Incorrect password")
+		util.RespondWithStatusAndError(w, 401, "Incorrect password")
 		return
 	}
 
 	// Generate JWT token
 	token, err := util.GenerateJWT(userID, body.Email, userName)
 	if err != nil {
-		util.RespondWithError(w, 500, "Failed to generate token")
+		util.RespondWithStatusAndError(w, 500, "Failed to generate token")
 		return
 	}
 
@@ -76,7 +76,7 @@ func (s *BaseHandler) Signup(w http.ResponseWriter, r *http.Request) {
 	}
 	var body Body
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		util.RespondWithError(w, 400, fmt.Sprintf("Request body is malformed: %v", err))
+		util.RespondWithStatusAndError(w, 400, fmt.Sprintf("Request body is malformed: %v", err))
 		return
 	}
 
@@ -86,17 +86,17 @@ func (s *BaseHandler) Signup(w http.ResponseWriter, r *http.Request) {
 	var existingUserID string
 	err := s.db.QueryRow(ctx, "SELECT id FROM users WHERE email = $1", body.Email).Scan(&existingUserID)
 	if err == nil {
-		util.RespondWithError(w, 403, "A user with this email already exists")
+		util.RespondWithStatusAndError(w, 403, "A user with this email already exists")
 		return
 	} else if err != pgx.ErrNoRows {
-		util.RespondWithError(w, 500, fmt.Sprintf("Error checking for existing email: %v", err))
+		util.RespondWithStatusAndError(w, 500, fmt.Sprintf("Error checking for existing email: %v", err))
 		return
 	}
 
 	// Hash the password
 	hash, err := bcrypt.GenerateFromPassword([]byte(body.Password), 10)
 	if err != nil {
-		util.RespondWithError(w, 500, fmt.Sprintf("Error generating hash: %v", err))
+		util.RespondWithStatusAndError(w, 500, fmt.Sprintf("Error generating hash: %v", err))
 		return
 	}
 
@@ -106,7 +106,7 @@ func (s *BaseHandler) Signup(w http.ResponseWriter, r *http.Request) {
 		"INSERT INTO users (name, email, password) VALUES ($1, $2, $3) RETURNING id",
 		body.Name, body.Email, string(hash)).Scan(&newUserID)
 	if err != nil {
-		util.RespondWithError(w, 400, fmt.Sprintf("Error writing to db: %v", err))
+		util.RespondWithStatusAndError(w, 400, fmt.Sprintf("Error writing to db: %v", err))
 		return
 	}
 

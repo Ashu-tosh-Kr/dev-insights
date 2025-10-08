@@ -16,17 +16,17 @@ func (s *BaseHandler) ConnectTool(w http.ResponseWriter, r *http.Request) {
 		Config map[string]interface{} `json:"config"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		util.RespondWithError(w, 400, "Invalid request body")
+		util.RespondWithStatusAndError(w, 400, "Invalid request body")
 		return
 	}
 
 	// Validate required fields
 	if body.ToolID == "" {
-		util.RespondWithError(w, 400, "tool_id is required")
+		util.RespondWithStatusAndError(w, 400, "tool_id is required")
 		return
 	}
 	if body.Config == nil {
-		util.RespondWithError(w, 400, "config is required")
+		util.RespondWithStatusAndError(w, 400, "config is required")
 		return
 	}
 
@@ -39,7 +39,7 @@ func (s *BaseHandler) ConnectTool(w http.ResponseWriter, r *http.Request) {
 
 	connection, err := s.ConnectionService.CreateConnection(ctx, body.ToolID, body.Config, groupID)
 	if err != nil {
-		util.RespondWithError(w, 400, err.Error())
+		util.RespondWithStatusAndError(w, 400, err.Error())
 		return
 	}
 

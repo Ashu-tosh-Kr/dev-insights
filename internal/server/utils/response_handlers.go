@@ -17,7 +17,7 @@ func RespondWithJson(w http.ResponseWriter, code int, payload interface{}) {
 
 }
 
-func RespondWithError(w http.ResponseWriter, code int, err string) {
+func RespondWithStatusAndError(w http.ResponseWriter, code int, err string) {
 	RespondWithJson(w, code, struct {
 		Success bool   `json:"success"`
 		Message string `json:"message"`

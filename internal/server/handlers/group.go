@@ -20,19 +20,19 @@ func (s *BaseHandler) CreateGroup(w http.ResponseWriter, r *http.Request) {
 
 	var body Body
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		util.RespondWithError(w, 400, "Malformed request body")
+		util.RespondWithStatusAndError(w, 400, "Malformed request body")
 		return
 	}
 
 	if body.Name == "" {
-		util.RespondWithError(w, 400, "Group name is required")
+		util.RespondWithStatusAndError(w, 400, "Group name is required")
 		return
 	}
 
 	// Get user ID from context (set by JWT middleware)
 	userID, ok := r.Context().Value(middleware.UserId).(string)
 	if !ok {
-		util.RespondWithError(w, 401, "User not authenticated")
+		util.RespondWithStatusAndError(w, 401, "User not authenticated")
 		return
 	}
 
@@ -41,17 +41,17 @@ func (s *BaseHandler) CreateGroup(w http.ResponseWriter, r *http.Request) {
 	err := s.db.QueryRow(r.Context(),
 		"SELECT group_id FROM users WHERE id = $1 AND group_id IS NOT NULL", userID).Scan(&existingGroupID)
 	if err == nil {
-		util.RespondWithError(w, 409, "User is already a member of another group")
+		util.RespondWithStatusAndError(w, 409, "User is already a member of another group")
 		return
 	} else if err != pgx.ErrNoRows {
-		util.RespondWithError(w, 500, "Error checking user's group membership")
+		util.RespondWithStatusAndError(w, 500, "Error checking user's group membership")
 		return
 	}
 
 	// Start a transaction
 	tx, err := s.db.Begin(r.Context())
 	if err != nil {
-		util.RespondWithError(w, 500, "Failed to start transaction")
+		util.RespondWithStatusAndError(w, 500, "Failed to start transaction")
 		return
 	}
 	defer tx.Rollback(r.Context())
@@ -62,7 +62,7 @@ func (s *BaseHandler) CreateGroup(w http.ResponseWriter, r *http.Request) {
 		"INSERT INTO groups (name, created_by) VALUES ($1, $2) RETURNING id",
 		body.Name, userID).Scan(&groupID)
 	if err != nil {
-		util.RespondWithError(w, 500, "Failed to create group")
+		util.RespondWithStatusAndError(w, 500, "Failed to create group")
 		return
 	}
 
@@ -71,13 +71,13 @@ func (s *BaseHandler) CreateGroup(w http.ResponseWriter, r *http.Request) {
 		"UPDATE users SET group_id = $1 WHERE id = $2",
 		groupID, userID)
 	if err != nil {
-		util.RespondWithError(w, 500, "Failed to add creator to group")
+		util.RespondWithStatusAndError(w, 500, "Failed to add creator to group")
 		return
 	}
 
 	// Commit the transaction
 	if err = tx.Commit(r.Context()); err != nil {
-		util.RespondWithError(w, 500, "Failed to commit transaction")
+		util.RespondWithStatusAndError(w, 500, "Failed to commit transaction")
 		return
 	}
 
@@ -98,14 +98,14 @@ func (s *BaseHandler) JoinGroup(w http.ResponseWriter, r *http.Request) {
 	// Get group ID from URL parameter
 	groupID := chi.URLParam(r, "groupID")
 	if groupID == "" {
-		util.RespondWithError(w, 400, "Group ID is required in URL")
+		util.RespondWithStatusAndError(w, 400, "Group ID is required in URL")
 		return
 	}
 
 	// Get user ID from context (set by JWT middleware)
 	userID, ok := r.Context().Value(middleware.UserId).(string)
 	if !ok {
-		util.RespondWithError(w, 401, "User not authenticated")
+		util.RespondWithStatusAndError(w, 401, "User not authenticated")
 		return
 	}
 
@@ -115,9 +115,9 @@ func (s *BaseHandler) JoinGroup(w http.ResponseWriter, r *http.Request) {
 		"SELECT name FROM groups WHERE id = $1", groupID).Scan(&groupName)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			util.RespondWithError(w, 404, "Group not found")
+			util.RespondWithStatusAndError(w, 404, "Group not found")
 		} else {
-			util.RespondWithError(w, 500, "Error checking group existence")
+			util.RespondWithStatusAndError(w, 500, "Error checking group existence")
 		}
 		return
 	}
@@ -128,13 +128,13 @@ func (s *BaseHandler) JoinGroup(w http.ResponseWriter, r *http.Request) {
 		"SELECT group_id FROM users WHERE id = $1 AND group_id IS NOT NULL", userID).Scan(&existingGroupID)
 	if err == nil {
 		if existingGroupID == groupID {
-			util.RespondWithError(w, 409, "User is already a member of this group")
+			util.RespondWithStatusAndError(w, 409, "User is already a member of this group")
 		} else {
-			util.RespondWithError(w, 409, "User is already a member of another group")
+			util.RespondWithStatusAndError(w, 409, "User is already a member of another group")
 		}
 		return
 	} else if err != pgx.ErrNoRows {
-		util.RespondWithError(w, 500, "Error checking membership")
+		util.RespondWithStatusAndError(w, 500, "Error checking membership")
 		return
 	}
 
@@ -143,7 +143,7 @@ func (s *BaseHandler) JoinGroup(w http.ResponseWriter, r *http.Request) {
 		"UPDATE users SET group_id = $1 WHERE id = $2",
 		groupID, userID)
 	if err != nil {
-		util.RespondWithError(w, 500, "Failed to join group")
+		util.RespondWithStatusAndError(w, 500, "Failed to join group")
 		return
 	}
 
@@ -163,7 +163,7 @@ func (s *BaseHandler) ListGroups(w http.ResponseWriter, r *http.Request) {
 	// Simple query to get all groups
 	rows, err := s.db.Query(r.Context(), "SELECT * FROM groups ORDER BY created_at DESC")
 	if err != nil {
-		util.RespondWithError(w, 500, "Failed to fetch groups")
+		util.RespondWithStatusAndError(w, 500, "Failed to fetch groups")
 		return
 	}
 	defer rows.Close()
@@ -176,7 +176,7 @@ func (s *BaseHandler) ListGroups(w http.ResponseWriter, r *http.Request) {
 		err := rows.Scan(&groupID, &name, &createdBy, &createdAt, &updatedAt)
 		if err != nil {
 			log.Println("Error scanning group row:", err)
-			util.RespondWithError(w, 500, "Error scanning group data")
+			util.RespondWithStatusAndError(w, 500, "Error scanning group data")
 			return
 		}
 
@@ -192,7 +192,7 @@ func (s *BaseHandler) ListGroups(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err = rows.Err(); err != nil {
-		util.RespondWithError(w, 500, "Error reading group data")
+		util.RespondWithStatusAndError(w, 500, "Error reading group data")
 		return
 	}
 

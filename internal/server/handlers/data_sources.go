@@ -27,7 +27,7 @@ func (s *BaseHandler) GetDataSources(w http.ResponseWriter, r *http.Request) {
 	// Fetch connections for group (minimal columns) and group by tool
 	rows, err := s.db.Query(r.Context(), `SELECT id, tool_id, status, last_verified, created_at, config FROM tool_connections WHERE group_id = $1`, groupID)
 	if err != nil {
-		util.RespondWithError(w, 500, "Failed to fetch connections for enrichment")
+		util.RespondWithStatusAndError(w, 500, "Failed to fetch connections for enrichment")
 		return
 	}
 	defer rows.Close()
@@ -45,7 +45,7 @@ func (s *BaseHandler) GetDataSources(w http.ResponseWriter, r *http.Request) {
 		var lastVerified, createdAt *time.Time
 		var cfgBytes []byte
 		if err := rows.Scan(&id, &toolID, &status, &lastVerified, &createdAt, &cfgBytes); err != nil {
-			util.RespondWithError(w, 500, "Failed to scan connection")
+			util.RespondWithStatusAndError(w, 500, "Failed to scan connection")
 			return
 		}
 		var cfg map[string]interface{}
@@ -61,7 +61,7 @@ func (s *BaseHandler) GetDataSources(w http.ResponseWriter, r *http.Request) {
 		grouped[toolID] = append(grouped[toolID], rc)
 	}
 	if err := rows.Err(); err != nil {
-		util.RespondWithError(w, 500, "Failed to iterate connections")
+		util.RespondWithStatusAndError(w, 500, "Failed to iterate connections")
 		return
 	}
 

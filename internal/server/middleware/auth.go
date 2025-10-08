@@ -28,14 +28,14 @@ func JWTAuth(db *pgxpool.Pool) func(http.Handler) http.Handler {
 			// Get token from Authorization header
 			authHeader := r.Header.Get("Authorization")
 			if authHeader == "" {
-				util.RespondWithError(w, 401, "Authorization header required")
+				util.RespondWithStatusAndError(w, 401, "Authorization header required")
 				return
 			}
 
 			// Check if token starts with "Bearer "
 			tokenParts := strings.Split(authHeader, " ")
 			if len(tokenParts) != 2 || tokenParts[0] != "Bearer" {
-				util.RespondWithError(w, 401, "Invalid authorization header format")
+				util.RespondWithStatusAndError(w, 401, "Invalid authorization header format")
 				return
 			}
 
@@ -44,7 +44,7 @@ func JWTAuth(db *pgxpool.Pool) func(http.Handler) http.Handler {
 			// Validate token
 			claims, err := util.ValidateJWT(tokenString)
 			if err != nil {
-				util.RespondWithError(w, 401, "Invalid or expired token")
+				util.RespondWithStatusAndError(w, 401, "Invalid or expired token")
 				return
 			}
 
@@ -62,13 +62,13 @@ func JWTAuth(db *pgxpool.Pool) func(http.Handler) http.Handler {
 
 			// If user row not found in DB, reject (token might be stale) – ensures downstream can rely on presence
 			if !userRowFound {
-				util.RespondWithError(w, 401, "User not found")
+				util.RespondWithStatusAndError(w, 401, "User not found")
 				return
 			}
 
 			// Require group membership for all protected routes (adjust if some routes should allow no-group users)
 			if groupID == nil || *groupID == "" {
-				util.RespondWithError(w, 400, "User must belong to a group")
+				util.RespondWithStatusAndError(w, 400, "User must belong to a group")
 				return
 			}
 
