@@ -27,7 +27,7 @@ func (s *ImportHandler) GetOrgs(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	orgs, err := s.ImportService.GetOrgs(ctx, toolId, groupId)
 	if err != nil {
-		util.RespondWithStatusAndError(w, 500, err.Error())
+		util.RespondWithError(w, err)
 		return
 	}
 	util.RespondWithJson(w, 200, orgs)

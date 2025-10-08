@@ -2,8 +2,8 @@ package github
 
 import (
 	"context"
+	util "dev-insights/internal/server/utils"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -18,18 +18,22 @@ func NewGithubImportStrategy() *GithubImportStrategy {
 
 func (s *GithubImportStrategy) GetOrgs(ctx context.Context, cfg map[string]interface{}) ([]map[string]interface{}, error) {
 	base_url := "https://api.github.com/organizations"
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, base_url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base_url, nil)
+	if err != nil {
+		return nil, err
+	}
 
 	req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", cfg["token"]))
 	client := http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, errors.New("unable to fetch orgs from github")
+		return nil, util.Error400{Message: err.Error()}
 	}
 	defer resp.Body.Close()
-	var orgs []map[string]interface{}
+
+	var orgs []map[string]any
 	if err := json.NewDecoder(resp.Body).Decode(&orgs); err == nil {
 		return orgs, nil
 	}
-	return nil, nil
+	return nil, err
 }
