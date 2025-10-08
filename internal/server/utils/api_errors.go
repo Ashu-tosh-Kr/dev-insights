@@ -39,3 +39,11 @@ type Error401 struct {
 func (e Error401) Error() string {
 	return e.Message
 }
+
+type Error500 struct {
+	Message string
+}
+
+func (e Error500) Error() string {
+	return e.Message
+}
