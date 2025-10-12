@@ -69,7 +69,6 @@ func (s *GithubImportStrategy) getProjectsForOrg(ctx context.Context, cfg map[st
 	if err := json.NewDecoder(resp.Body).Decode(&projects); err != nil {
 		return nil, err
 	}
-	// Build normalized project objects
 	normalized := make([]map[string]any, 0, len(projects))
 	for _, p := range projects {
 		extID := fmt.Sprint(p["id"]) // normalize id to string
@@ -80,6 +79,7 @@ func (s *GithubImportStrategy) getProjectsForOrg(ctx context.Context, cfg map[st
 		normalized = append(normalized, map[string]any{
 			"external_id": extID,
 			"name":        name,
+			"org_id":      orgId,
 			"raw":         p, // keep original API object intact
 		})
 	}
