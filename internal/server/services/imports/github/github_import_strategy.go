@@ -35,10 +35,20 @@ func (s *GithubImportStrategy) GetOrgs(ctx context.Context, cfg map[string]inter
 	defer resp.Body.Close()
 
 	var orgs []map[string]any
-	if err := json.NewDecoder(resp.Body).Decode(&orgs); err == nil {
-		return orgs, nil
+	if err := json.NewDecoder(resp.Body).Decode(&orgs); err != nil {
+		return nil, err
 	}
-	return nil, err
+	normalized := make([]map[string]any, 0, len(orgs))
+	for _, org := range orgs {
+		extID := fmt.Sprint(org["id"])
+		name := org["login"]
+		normalized = append(normalized, map[string]any{
+			"external_id": extID,
+			"name":        name,
+			"raw":         org,
+		})
+	}
+	return normalized, nil
 }
 
 func (s *GithubImportStrategy) getProjectsForOrg(ctx context.Context, cfg map[string]any, orgId string) ([]map[string]any, error) {
@@ -56,8 +66,24 @@ func (s *GithubImportStrategy) getProjectsForOrg(ctx context.Context, cfg map[st
 	defer resp.Body.Close()
 
 	var projects []map[string]any
-	json.NewDecoder(resp.Body).Decode(&projects)
-	return projects, nil
+	if err := json.NewDecoder(resp.Body).Decode(&projects); err != nil {
+		return nil, err
+	}
+	// Build normalized project objects
+	normalized := make([]map[string]any, 0, len(projects))
+	for _, p := range projects {
+		extID := fmt.Sprint(p["id"]) // normalize id to string
+		name := extID
+		if v, ok := p["name"].(string); ok && v != "" {
+			name = v
+		}
+		normalized = append(normalized, map[string]any{
+			"external_id": extID,
+			"name":        name,
+			"raw":         p, // keep original API object intact
+		})
+	}
+	return normalized, nil
 }
 
 func (s *GithubImportStrategy) GetProjects(ctx context.Context, cfg map[string]any, orgIds []string) ([]map[string]any, error) {
@@ -77,7 +103,6 @@ func (s *GithubImportStrategy) GetProjects(ctx context.Context, cfg map[string]a
 			} else {
 				responses[orgId] = projects
 			}
-
 		}(orgId)
 	}
 	wg.Wait()
@@ -91,5 +116,4 @@ func (s *GithubImportStrategy) GetProjects(ctx context.Context, cfg map[string]a
 		projects = append(projects, values...)
 	}
 	return projects, nil
-
 }
