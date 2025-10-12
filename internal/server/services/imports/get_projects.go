@@ -5,7 +5,6 @@ import (
 	util "dev-insights/internal/server/utils"
 	"encoding/json"
 	"fmt"
-	"log"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -39,14 +38,13 @@ func (s ImportService) GetProjects(ctx context.Context, groupId string, toolId s
 			parentOrgExternal := fmt.Sprint(p["org_id"]) // strategy included parent org external id
 			rawPayload := p["raw"]
 			raw, _ := json.Marshal(rawPayload)
-			log.Printf(toolId)
 			batch.Queue(`
 				INSERT INTO projects (group_id, org_id, data_source, external_id, name, raw_data, metadata)
 				SELECT $1::uuid, o.id, $2::text, $3::text, $4::text, $5::jsonb, $6::jsonb
 				FROM orgs o
 				WHERE o.group_id = $1::uuid AND o.data_source = $2::text AND o.external_id = $7::text
 				ON CONFLICT (group_id, org_id, data_source, external_id) DO NOTHING
-			`, groupId, toolId, extProjectId, name, raw, nil, parentOrgExternal)
+			`, groupId, toolId, extProjectId, name, raw, make(map[string]any), parentOrgExternal)
 		}
 		br := s.db.SendBatch(ctx, batch)
 		if err := br.Close(); err != nil {
