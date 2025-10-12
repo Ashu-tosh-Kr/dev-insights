@@ -5,6 +5,9 @@ import (
 	"dev-insights/internal/server/middleware"
 	"dev-insights/internal/server/services/imports"
 	util "dev-insights/internal/server/utils"
+	"dev-insights/internal/shared/constants"
+	"dev-insights/internal/shared/datasources"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -56,4 +59,27 @@ func (s *ImportHandler) GetProjects(w http.ResponseWriter, r *http.Request) {
 	response["success"] = true
 	response["data"] = projects
 	util.RespondWithJson(w, 200, response)
+}
+
+func (s *ImportHandler) TriggerImportJob(w http.ResponseWriter, r *http.Request) {
+	var body map[string]any
+	err := json.NewDecoder(r.Body).Decode(&body)
+	if err != nil {
+		util.RespondWithStatusAndError(w, 400, "Marlformed request body")
+	}
+	toolId := body["tool_id"].(string)
+	payloadObj := make(map[string]any)
+	payloadObj["projects"] = body["projects"]
+	_, ok := datasources.GetByID(toolId)
+	if !ok {
+		util.RespondWithStatusAndError(w, 404, "Invalid tool_id")
+	}
+
+	payload, err := json.Marshal(payloadObj)
+	if err != nil {
+		util.RespondWithStatusAndError(w, 500, "Something went wrong")
+	}
+	task := asynq.NewTask(constants.IMPORT_JOB, payload)
+	s.queue.Enqueue(task)
+	util.RespondWithJson(w, 200, "Import has been scheduled")
 }

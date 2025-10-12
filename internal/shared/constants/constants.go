@@ -1,3 +1,8 @@
 package constants
 
-var GITHUB_BASE_URL = "https://api.github.com"
+const GITHUB_BASE_URL = "https://api.github.com"
+
+const (
+	IMPORT_JOB  = "ImportJob"
+	COMPUTE_JOB = "ComputeJob"
+)
