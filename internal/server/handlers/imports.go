@@ -7,6 +7,7 @@ import (
 	util "dev-insights/internal/server/utils"
 	"dev-insights/internal/shared/constants"
 	"dev-insights/internal/shared/datasources"
+	"dev-insights/internal/shared/jobs"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -68,8 +69,8 @@ func (s *ImportHandler) TriggerImportJob(w http.ResponseWriter, r *http.Request)
 		util.RespondWithStatusAndError(w, 400, "Marlformed request body")
 	}
 	toolId := body["tool_id"].(string)
-	payloadObj := make(map[string]any)
-	payloadObj["projects"] = body["projects"]
+	payloadObj := jobs.ImportJobPayload{Projects: body["projects"].([]string), ToolId: toolId}
+
 	_, ok := datasources.GetByID(toolId)
 	if !ok {
 		util.RespondWithStatusAndError(w, 404, "Invalid tool_id")
