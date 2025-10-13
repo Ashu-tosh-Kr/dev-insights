@@ -1,6 +1,9 @@
 package main
 
 import (
+	"dev-insights/internal/consumer"
+	"dev-insights/internal/database"
+	"dev-insights/internal/shared/constants"
 	"log"
 	"os"
 
@@ -25,10 +28,12 @@ func main() {
 			"low":      1,
 		},
 	})
+	db := database.New()
+	importConsumer := consumer.NewImportConsumer(db)
 
 	// Set up a mux to handle different task types
 	mux := asynq.NewServeMux()
-	// mux.HandleFunc(TypeEmailDelivery, handleEmailDeliveryTask)
+	mux.HandleFunc(constants.IMPORT_JOB, importConsumer.HandleImport)
 
 	// Run the server
 	if err := srv.Run(mux); err != nil {
