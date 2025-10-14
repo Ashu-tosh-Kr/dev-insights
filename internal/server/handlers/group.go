@@ -57,7 +57,7 @@ func (s *BaseHandler) CreateGroup(w http.ResponseWriter, r *http.Request) {
 	defer tx.Rollback(r.Context())
 
 	// Create the group
-	var groupID string
+	var groupID int64
 	err = tx.QueryRow(r.Context(),
 		"INSERT INTO groups (name, created_by) VALUES ($1, $2) RETURNING id",
 		body.Name, userID).Scan(&groupID)
@@ -161,7 +161,7 @@ func (s *BaseHandler) JoinGroup(w http.ResponseWriter, r *http.Request) {
 // ListGroups handles GET /group/list
 func (s *BaseHandler) ListGroups(w http.ResponseWriter, r *http.Request) {
 	// Simple query to get all groups
-	rows, err := s.db.Query(r.Context(), "SELECT * FROM groups ORDER BY created_at DESC")
+	rows, err := s.db.Query(r.Context(), "SELECT id, name, created_by, created_at, updated_at FROM groups ORDER BY created_at DESC")
 	if err != nil {
 		util.RespondWithStatusAndError(w, 500, "Failed to fetch groups")
 		return
@@ -170,7 +170,8 @@ func (s *BaseHandler) ListGroups(w http.ResponseWriter, r *http.Request) {
 
 	var groups []map[string]interface{}
 	for rows.Next() {
-		var groupID, name, createdBy string
+		var groupID int64
+		var name, createdBy string
 		var createdAt, updatedAt time.Time
 
 		err := rows.Scan(&groupID, &name, &createdBy, &createdAt, &updatedAt)

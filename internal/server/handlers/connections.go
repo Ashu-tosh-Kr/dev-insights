@@ -30,8 +30,7 @@ func (s *BaseHandler) ConnectTool(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Middleware guarantees these values exist
-	groupID, _ := r.Context().Value(middleware.GroupId).(string)
+	groupID, _ := r.Context().Value(middleware.GroupId).(int64)
 
 	// Use shared service
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)

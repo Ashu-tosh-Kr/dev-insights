@@ -50,7 +50,7 @@ func JWTAuth(db *pgxpool.Pool) func(http.Handler) http.Handler {
 
 			// Fetch full user fields (single query) and store individually
 			var name, email string
-			var groupID *string
+			var groupID *int64
 			var createdAt, updatedAt *time.Time
 			userRowFound := false
 			if db != nil {
@@ -66,17 +66,27 @@ func JWTAuth(db *pgxpool.Pool) func(http.Handler) http.Handler {
 				return
 			}
 
-			// Require group membership for all protected routes (adjust if some routes should allow no-group users)
-			if groupID == nil || *groupID == "" {
-				util.RespondWithStatusAndError(w, 400, "User must belong to a group")
-				return
+			// Require group membership for most routes, but allow exceptions for
+			// routes under /groups (e.g., join/create/list flows)
+			path := r.URL.Path
+			exemptNoGroup := strings.Contains(path, "/groups")
+			if !exemptNoGroup {
+				if groupID == nil || *groupID == 0 {
+					util.RespondWithStatusAndError(w, 400, "User must belong to a group")
+					return
+				}
 			}
 
 			// Build context (no fallbacks now that row is enforced)
 			ctx := context.WithValue(r.Context(), UserId, claims.UserID)
 			ctx = context.WithValue(ctx, UserEmail, email)
 			ctx = context.WithValue(ctx, UserName, name)
-			ctx = context.WithValue(ctx, GroupId, *groupID)
+			// Store GroupId as int64 directly (0 when absent/exempt)
+			if groupID != nil {
+				ctx = context.WithValue(ctx, GroupId, *groupID)
+			} else {
+				ctx = context.WithValue(ctx, GroupId, int64(0))
+			}
 			ctx = context.WithValue(ctx, UserCreatedAt, createdAt.Format(time.RFC3339))
 			ctx = context.WithValue(ctx, UserUpdatedAt, updatedAt.Format(time.RFC3339))
 
