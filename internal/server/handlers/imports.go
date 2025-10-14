@@ -63,24 +63,39 @@ func (s *ImportHandler) GetProjects(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *ImportHandler) TriggerImportJob(w http.ResponseWriter, r *http.Request) {
-	var body map[string]any
-	err := json.NewDecoder(r.Body).Decode(&body)
-	if err != nil {
-		util.RespondWithStatusAndError(w, 400, "Marlformed request body")
+	// Decode into a typed struct so projects is []string
+	var body struct {
+		ToolID   string   `json:"tool_id"`
+		Projects []string `json:"projects"`
 	}
-	toolId := body["tool_id"].(string)
-	payloadObj := jobs.ImportJobPayload{Projects: body["projects"].([]string), ToolId: toolId}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		util.RespondWithStatusAndError(w, 400, "Malformed request body")
+		return
+	}
+	if body.ToolID == "" {
+		util.RespondWithStatusAndError(w, 400, "tool_id is required")
+		return
+	}
+	if len(body.Projects) == 0 {
+		util.RespondWithStatusAndError(w, 400, "projects must be a non-empty array of strings")
+		return
+	}
 
-	_, ok := datasources.GetByID(toolId)
-	if !ok {
+	if _, ok := datasources.GetByID(body.ToolID); !ok {
 		util.RespondWithStatusAndError(w, 404, "Invalid tool_id")
+		return
 	}
 
+	payloadObj := jobs.ImportJobPayload{Projects: body.Projects, ToolId: body.ToolID}
 	payload, err := json.Marshal(payloadObj)
 	if err != nil {
-		util.RespondWithStatusAndError(w, 500, "Something went wrong")
+		util.RespondWithStatusAndError(w, 500, "Failed to marshal job payload")
+		return
 	}
 	task := asynq.NewTask(constants.IMPORT_JOB, payload)
-	s.queue.Enqueue(task)
-	util.RespondWithJson(w, 200, "Import has been scheduled")
+	if _, err := s.queue.Enqueue(task); err != nil {
+		util.RespondWithStatusAndError(w, 500, err.Error())
+		return
+	}
+	util.RespondWithJson(w, 200, map[string]any{"message": "Import has been scheduled"})
 }
