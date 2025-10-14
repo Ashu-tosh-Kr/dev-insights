@@ -65,6 +65,7 @@ func (s *Server) apiRoutes() http.Handler {
 		r.Use(middleware.JWTAuth(s.db))
 		r.Get("/orgs", importHandler.GetOrgs)
 		r.Get("/projects", importHandler.GetProjects)
+		r.Get("/items", importHandler.TriggerImportJob)
 	})
 
 	return r
