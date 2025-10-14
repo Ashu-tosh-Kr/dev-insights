@@ -32,6 +32,8 @@ func main() {
 	})
 	db := database.New()
 	defer database.Close()
+	database.NewBigQuery()
+	defer database.CloseBigQueryDefault()
 	importConsumer := consumer.NewImportConsumer(db)
 
 	// Set up a mux to handle different task types

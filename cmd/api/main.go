@@ -26,6 +26,7 @@ func gracefulShutdown(apiServer *http.Server, done chan bool) {
 
 	// Close database connections
 	database.Close()
+	database.CloseBigQueryDefault()
 
 	// The context is used to inform the server it has 5 seconds to finish
 	// the request it is currently handling

@@ -30,6 +30,10 @@ func NewServer() *http.Server {
 		db:    database.New(),
 	}
 
+	// Initialize BigQuery (env-driven) and verify connectivity like Postgres
+	// This will fatal if BQ env is misconfigured or the connectivity check fails
+	database.NewBigQuery()
+
 	// Declare Server config
 	server := &http.Server{
 		Addr:         fmt.Sprintf(":%d", NewServer.port),
