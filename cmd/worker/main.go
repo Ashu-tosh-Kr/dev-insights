@@ -29,6 +29,7 @@ func main() {
 		},
 	})
 	db := database.New()
+	defer database.Close()
 	importConsumer := consumer.NewImportConsumer(db)
 
 	// Set up a mux to handle different task types
