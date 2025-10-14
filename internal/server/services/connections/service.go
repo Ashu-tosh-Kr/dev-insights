@@ -22,7 +22,7 @@ func NewConnectionService(db *pgxpool.Pool, factory *StrategyFactory) *Connectio
 
 type Connection struct {
 	ID           string                 `json:"id"`
-	GroupID      string                 `json:"group_id"`
+	GroupID      int64                  `json:"group_id"`
 	ToolID       string                 `json:"tool_id"`
 	Config       map[string]interface{} `json:"config"`
 	Status       string                 `json:"status"`
@@ -32,7 +32,7 @@ type Connection struct {
 }
 
 // CreateConnection inserts a new tool connection scoped to (group, tool). Only one allowed per pair.
-func (s *ConnectionService) CreateConnection(ctx context.Context, toolID string, config map[string]interface{}, groupID string) (*Connection, error) {
+func (s *ConnectionService) CreateConnection(ctx context.Context, toolID string, config map[string]interface{}, groupID int64) (*Connection, error) {
 	strategy := s.strategies.Get(toolID)
 	if strategy == nil {
 		return nil, fmt.Errorf("unsupported tool_id: %s", toolID)

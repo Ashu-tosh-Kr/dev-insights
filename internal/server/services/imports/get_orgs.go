@@ -16,7 +16,7 @@ func (s *ImportService) GetOrgs(ctx context.Context, tool_id string, group_id st
 		return nil, err
 	}
 	var cfg map[string]any
-	if err := s.db.QueryRow(ctx, "SELECT config FROM tool_connections where group_id=$1 and tool_id=$2", group_id, tool_id).Scan(&cfg); err != nil {
+	if err := s.db.QueryRow(ctx, "SELECT config FROM tool_connections where group_id=$1::bigint and tool_id=$2", group_id, tool_id).Scan(&cfg); err != nil {
 		return nil, util.Error404{Message: "No tool connection found"}
 	}
 
@@ -37,7 +37,7 @@ func (s *ImportService) GetOrgs(ctx context.Context, tool_id string, group_id st
 
 			batch.Queue(`
 				INSERT INTO orgs (group_id, data_source, external_id, name, raw_data, metadata)
-				VALUES ($1, $2, $3, $4, $5, $6)
+				VALUES ($1::bigint, $2, $3, $4, $5, $6)
 				ON CONFLICT (group_id, data_source, external_id) DO NOTHING
 			`, group_id, tool_id, externalID, name, raw, make(map[string]any))
 		}

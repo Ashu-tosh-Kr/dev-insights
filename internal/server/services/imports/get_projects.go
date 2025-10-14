@@ -40,9 +40,9 @@ func (s ImportService) GetProjects(ctx context.Context, groupId string, toolId s
 			raw, _ := json.Marshal(rawPayload)
 			batch.Queue(`
 				INSERT INTO projects (group_id, org_id, data_source, external_id, name, raw_data, metadata)
-				SELECT $1::uuid, o.id, $2::text, $3::text, $4::text, $5::jsonb, $6::jsonb
+				SELECT $1::bigint, o.id, $2::text, $3::text, $4::text, $5::jsonb, $6::jsonb
 				FROM orgs o
-				WHERE o.group_id = $1::uuid AND o.data_source = $2::text AND o.external_id = $7::text
+				WHERE o.group_id = $1::bigint AND o.data_source = $2::text AND o.external_id = $7::text
 				ON CONFLICT (group_id, org_id, data_source, external_id) DO NOTHING
 			`, groupId, toolId, extProjectId, name, raw, make(map[string]any), parentOrgExternal)
 		}

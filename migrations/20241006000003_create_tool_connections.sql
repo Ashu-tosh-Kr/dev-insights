@@ -2,7 +2,7 @@
 -- Create tool_connections table (group-scoped; no per-user ownership)
 CREATE TABLE tool_connections (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    group_id BIGINT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
     tool_id VARCHAR(50) NOT NULL,
     config JSONB NOT NULL,
     status VARCHAR(20) DEFAULT 'active',

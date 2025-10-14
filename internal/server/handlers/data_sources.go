@@ -25,7 +25,7 @@ func (s *BaseHandler) GetDataSources(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Fetch connections for group (minimal columns) and group by tool
-	rows, err := s.db.Query(r.Context(), `SELECT id, tool_id, status, last_verified, created_at, config FROM tool_connections WHERE group_id = $1`, groupID)
+	rows, err := s.db.Query(r.Context(), `SELECT id, tool_id, status, last_verified, created_at, config FROM tool_connections WHERE group_id = $1::bigint`, groupID)
 	if err != nil {
 		util.RespondWithStatusAndError(w, 500, "Failed to fetch connections for enrichment")
 		return

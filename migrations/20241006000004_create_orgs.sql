@@ -4,7 +4,7 @@ CREATE TABLE orgs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     external_id VARCHAR(255) NOT NULL,
     data_source VARCHAR(100) NOT NULL,
-    group_id UUID NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    group_id BIGINT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
     name VARCHAR(255) NOT NULL,
     raw_data JSONB,
     metadata JSONB,
