@@ -7,6 +7,8 @@ import (
 	"log"
 	"os"
 
+	_ "github.com/joho/godotenv/autoload"
+
 	"github.com/hibiken/asynq"
 )
 
