@@ -28,7 +28,7 @@ func NewImportsHandler(db *pgxpool.Pool, queue *asynq.Client) *ImportHandler {
 }
 
 func (s *ImportHandler) GetOrgs(w http.ResponseWriter, r *http.Request) {
-	groupId, _ := r.Context().Value(middleware.GroupId).(string)
+	groupId, _ := r.Context().Value(middleware.GroupId).(int64)
 	toolId := r.URL.Query().Get("tool_id")
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
@@ -45,7 +45,7 @@ func (s *ImportHandler) GetOrgs(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *ImportHandler) GetProjects(w http.ResponseWriter, r *http.Request) {
-	groupId := r.Context().Value(middleware.GroupId).(string)
+	groupId := r.Context().Value(middleware.GroupId).(int64)
 	toolId := r.URL.Query().Get("tool_id")
 	orgIds := strings.Split(r.URL.Query().Get("org_ids"), ",")
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)

@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (s ImportService) GetProjects(ctx context.Context, groupId string, toolId string, orgIds []string) ([]map[string]any, error) {
+func (s ImportService) GetProjects(ctx context.Context, groupId int64, toolId string, orgIds []string) ([]map[string]any, error) {
 	strategy, err := s.ImportFactory.GetStrategy(toolId)
 	if err != nil {
 		return nil, err
